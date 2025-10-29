@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Desarrollo - Catálogo Interactivo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>🏪 Portal de Desarrollo - Catálogo Interactivo</h1>
+        
+        <!-- TABS NAVIGATION -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('upload')">📄 Cargar PDF</button>
+            <button class="tab-btn" onclick="switchTab('editor')">🎯 Editor de Productos</button>
+            <button class="tab-btn" onclick="switchTab('config')">⚙️ Configuración</button>
+            <button class="tab-btn" onclick="switchTab('generate')">🚀 Generar Catálogo</button>
+        </div>
+        
+        <!-- TAB: UPLOAD -->
+        <div id="uploadTab" class="tab-content active">
+            <div class="upload-section">
+                <h2>Subir Catálogo PDF</h2>
+                <p style="color: #666; margin-bottom: 25px;">Sube tu catálogo en formato PDF para convertirlo en páginas interactivas</p>
+                
+                <form id="uploadForm">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="pdfFile" name="pdf" accept="application/pdf" required class="file-input">
+                        <label for="pdfFile" class="file-input-label">📄 Seleccionar PDF</label>
+                    </div>
+                    <br>
+                    <button type="submit" class="upload-btn">⬆️ Subir y Convertir</button>
+                </form>
+                
+                <div style="margin-top: 30px; padding: 20px; background: #fff3cd; border-radius: 8px; color: #856404;">
+                    <strong>💡 Consejos:</strong><br>
+                    • Asegúrate de que el PDF tenga buena calidad<br>
+                    • Cada página será convertida en una imagen interactiva<br>
+                    • Puedes agregar productos y popups después de la conversión
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB: EDITOR -->
+        <div id="editorTab" class="tab-content">
+            <h2>Editor de Productos y Hotspots</h2>
+            <div id="pages-container"></div>
+            
+            <div style="text-align: center; margin: 30px 0; padding: 20px; background: #e9ecef; border-radius: 8px;">
+                <p><strong>Instrucciones:</strong></p>
+                <p>1. Activa el tipo de hotspot que deseas agregar</p>
+                <p>2. Haz clic en la posición del producto en la imagen</p>
+                <p>3. Completa la información del producto</p>
+                <p>4. Guarda los cambios antes de cambiar de página</p>
+            </div>
+        </div>
+        
+        <!-- TAB: CONFIGURACIÓN -->
+        <div id="configTab" class="tab-content">
+            <div class="config-section">
+                <div class="config-title">💰 Códigos de Descuento</div>
+                <div id="discountCodes">
+                    <!-- Códigos de descuento se cargarán aquí -->
+                </div>
+                <button class="action-btn" onclick="event.stopPropagation(); addDiscountCode();">➕ Agregar Código</button>
+            </div>
+            
+            <div class="config-section">
+                <div class="config-title">🚚 Costo de Delivery</div>
+                <div class="form-group">
+                    <label class="form-label">Costo de envío (S/)</label>
+                    <input type="number" id="deliveryCost" class="form-input" value="10" min="0" step="0.1">
+                </div>
+                <button class="action-btn" onclick="saveDeliveryConfig()">💾 Guardar Costo de Delivery</button>
+            </div>
+        </div>
+        
+        <!-- TAB: GENERAR -->
+        <div id="generateTab" class="tab-content">
+            <div class="generate-section">
+                <h2>🚀 Generar Catálogo Final</h2>
+                <p style="margin-bottom: 25px; opacity: 0.9;">
+                    Crea el catálogo interactivo final listo para subir a Netlify
+                </p>
+                <button id="generateHtmlBtn" class="generate-btn">
+                    Generar Catálogo para Cliente
+                </button>
+                
+                <div id="catalogPreview" class="preview-section" style="display: none;">
+                    <h3>¡Catálogo generado exitosamente! 🎉</h3>
+                    <p>Tu catálogo interactivo está listo</p>
+                    <a id="previewLink" href="#" target="_blank" class="preview-link">👀 Ver Catálogo</a>
+                    <a id="downloadLink" href="#" class="download-btn">⬇️ Descargar HTML</a>
+                </div>
+            </div>
+        </div>
+        
+        <div id="loadingMessage" class="loading" style="display: none;">
+            Procesando... Por favor espera
+        </div>
+    </div>
+
+<!-- MODAL: PRODUCTO -->
+<div id="productModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Configurar Producto</h2>
+            <button class="close-btn" onclick="closeModal('productModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="productForm">
+                <input type="hidden" id="productHotspotId">
+                <input type="hidden" id="productHotspotType">
+
+                <div class="form-group">
+                    <label class="form-label">Nombre del Producto</label>
+                    <input type="text" id="productName" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Precio (S/)</label>
+                    <input type="number" id="productPrice" class="form-input" step="0.01" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">ITEM/SKU</label>
+                    <textarea id="productItem" class="form-input form-textarea" rows="3"></textarea>
+                </div>
+
+                <!-- ✅ NUEVO: BOTÓN SIMPLE/VARIABLE -->
+                <div class="form-group">
+                    <label class="form-label">Tipo de Producto</label>
+                    <div class="product-type-toggle">
+                        <label>
+                            <input type="radio" name="productType" value="simple" checked onchange="toggleProductType()"> Simple
+                        </label>
+                        <label>
+                            <input type="radio" name="productType" value="variable" onchange="toggleProductType()"> Variable
+                        </label>
+                    </div>
+                </div>
+
+                <!-- ✅ NUEVA SECCIÓN DE ATRIBUTOS -->
+                <div class="attributes-section">
+                    <div class="config-title">🎨 Atributos del Producto</div>
+
+                    <!-- 🔹 MODO SIMPLE -->
+                    <div id="simpleAttributes" style="display: block;">
+                        <div class="attribute-group" data-attr-type="color">
+                            <label class="form-label">Colores Disponibles</label>
+                            <div class="form-group">
+                                <input type="color" id="colorInput" value="#ff4444" class="color-input" style="margin-right: 10px;">
+                                <input type="text" id="colorNameInput" class="form-input" placeholder="Nombre del color" style="display: inline-block; width: 200px; margin-right: 10px;">
+                                <button type="button" class="add-attr-btn" onclick="addCustomColorNew()">Agregar Color</button>
+                            </div>
+                            <div class="attribute-values" id="selectedColors"></div>
+                        </div>
+
+                        <div class="attribute-group" data-attr-type="talla">
+                            <label class="form-label">Tallas</label>
+                            <div class="attribute-values" id="tallaValues"></div>
+                            <div class="form-group">
+                                <input type="text" id="tallaInput" class="form-input" placeholder="Ej: S, M, L, XL, 12cm">
+                                <button type="button" class="add-attr-btn" onclick="addTalla()">Agregar Talla</button>
+                            </div>
+                        </div>
+
+                        <div class="attribute-group" data-attr-type="modelo">
+                            <label class="form-label">Modelos</label>
+                            <div class="attribute-values" id="modeloValues"></div>
+                            <div class="form-group">
+                                <input type="text" id="modeloInput" class="form-input" placeholder="Ej: Clásico, Premium, Sport">
+                                <button type="button" class="add-attr-btn" onclick="addModelo()">Agregar Modelo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 🔹 MODO VARIABLE -->
+                    <div id="variableAttributes" style="display: none;">
+                        <div class="variable-config">
+                            <h4>Configuración de Variantes</h4>
+                            <div id="currentVariantInfo" class="current-variant">
+                                <span>Selecciona un atributo principal para comenzar</span>
+                            </div>
+
+                            <!-- ✅ REEMPLAZADO POR LA NUEVA VERSIÓN -->
+                            <div class="attribute-group">
+                                <label class="form-label">Atributo Principal</label>
+                                <select id="primaryAttributeType" class="form-input" onchange="showPrimaryInput()">
+                                    <option value="">Seleccionar atributo principal...</option>
+                                    <option value="color">Color</option>
+                                    <option value="talla">Talla</option>
+                                    <option value="modelo">Modelo</option>
+                                </select>
+                            </div>
+
+                            <div id="primaryInputSection" style="display: none;">
+                                <!-- Para colores -->
+                                <div id="colorInputs" class="primary-input-group" style="display: none;">
+                                    <div class="form-group">
+                                        <input type="color" id="variableColorInput" value="#ff4444" class="color-input">
+                                        <input type="text" id="variableColorNameInput" class="form-input" placeholder="Nombre del color">
+                                        <button type="button" class="add-attr-btn" onclick="addPrimaryAttribute()">Seleccionar Color</button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Para tallas/modelos -->
+                                <div id="textInputs" class="primary-input-group" style="display: none;">
+                                    <div class="form-group">
+                                        <input type="text" id="variablePrimaryInput" class="form-input" placeholder="">
+                                        <button type="button" class="add-attr-btn" onclick="addPrimaryAttribute()">Agregar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- ✅ FIN DE LA NUEVA VERSIÓN -->
+
+                            <div id="secondaryAttributeSection" style="display: none;">
+                                <div class="form-group">
+                                    <label class="form-label">Segundo Atributo</label>
+                                    <select id="secondaryAttributeType" class="form-input" onchange="showSecondaryInput()">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="color">Colores</option>
+                                        <option value="talla">Tallas</option>
+                                        <option value="modelo">Modelos</option>
+                                    </select>
+                                </div>
+
+                                <!-- ✅ NUEVA VERSIÓN CON COLORES SECUNDARIOS -->
+                                <div id="secondaryInputSection" style="display: none;">
+                                    <!-- Para colores secundarios -->
+                                    <div id="secondaryColorInputs" class="secondary-input-group" style="display: none;">
+                                        <div class="form-group">
+                                            <input type="color" id="secondaryColorInput" value="#ff4444" class="color-input">
+                                            <input type="text" id="secondaryColorNameInput" class="form-input" placeholder="Nombre del color">
+                                            <button type="button" class="add-attr-btn" onclick="addSecondaryAttribute()">Agregar Color</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Para tallas/modelos secundarios -->
+                                    <div id="secondaryTextInputs" class="secondary-input-group" style="display: none;">
+                                        <div class="form-group">
+                                            <input type="text" id="secondaryAttributeInput" class="form-input" placeholder="Agregar valor">
+                                            <button type="button" class="add-attr-btn" onclick="addSecondaryAttribute()">Agregar</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="attribute-values" id="secondaryAttributeValues"></div>
+                                </div>
+                            </div>
+
+                            <div id="createdVariants" class="created-variants">
+                                <h4>Variantes Creadas:</h4>
+                                <div id="variantsList"></div>
+                            </div>
+
+                            <!-- ✅ AQUÍ VA LA SECCIÓN DE IMÁGENES VARIABLES -->
+                            <div id="variableImageUpload" class="image-upload-section" style="display: none;">
+                                <h3>📸 Imágenes del Producto (800x800px)</h3>
+                                <p style="color: #666; margin-bottom: 15px;">Sube una imagen para cada color creado</p>
+                                <div id="colorImageInputs"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 📸 IMÁGENES GENERALES -->
+                <div class="image-upload-section">
+                    <h3>📸 Imágenes del Producto (800x800px)</h3>
+                    <p style="color: #666; margin-bottom: 15px;">Sube imágenes para cada variante de atributo seleccionada</p>
+                    <div id="attributeImageUpload"></div>
+                </div>
+
+                <!-- BOTONES -->
+                <div style="text-align: center; margin-top: 30px;">
+                    <button type="button" class="action-btn" onclick="saveProduct()">💾 Guardar Producto</button>
+                    <button type="button" class="action-btn secondary" onclick="closeModal('productModal')">❌ Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <!-- MODAL: POPUP -->
+    <div id="popupModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Configurar Popup</h2>
+                <button class="close-btn" onclick="closeModal('popupModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="popupForm">
+                    <input type="hidden" id="popupPageNumber">
+                    
+                    <div class="form-group">
+                        <label class="form-label">Nombre del Popup</label>
+                        <input type="text" id="popupName" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Precio (S/) - Usa 0 para regalo</label>
+                        <input type="number" id="popupPrice" class="form-input" step="0.01" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Ítem/Descripción</label>
+                        <textarea id="popupItem" class="form-input form-textarea" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="image-upload-section">
+                        <h3>📸 Imagen del Popup (800x800px)</h3>
+                        <input type="file" id="popupImageInput" accept="image/*" style="margin: 10px 0;">
+                        <div id="popupImagePreview" class="image-preview"></div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button type="button" class="action-btn" onclick="savePopup()">💾 Guardar Popup</button>
+                        <button type="button" class="action-btn secondary" onclick="closeModal('popupModal')">❌ Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+<!-- MODAL: CÓDIGO DE DESCUENTO -->
+<div id="discountModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">💰 Nuevo Código de Descuento</h2>
+            <button class="close-btn" onclick="closeModal('discountModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="discountForm">
+                <div class="form-group">
+                    <label class="form-label">Código</label>
+                    <input type="text" id="discountCode" class="form-input" placeholder="Ej: DESCUENTO10" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Tipo de Descuento</label>
+                    <select id="discountType" class="form-input">
+                        <option value="percentage">Porcentaje (%)</option>
+                        <option value="fixed">Monto Fijo (S/)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Valor del Descuento</label>
+                    <input type="number" id="discountValue" class="form-input" min="0" step="0.01" required>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button type="button" class="action-btn" onclick="saveDiscountCode()">💾 Crear Código</button>
+                    <button type="button" class="action-btn secondary" onclick="closeModal('discountModal')">❌ Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: VIDEO YOUTUBE -->
+
+<!--  <div id="videoModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">🎥 Configurar Video</h2>
+            <button class="close-btn" onclick="closeModal('videoModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="videoForm">
+                <input type="hidden" id="videoAreaId">
+                <input type="hidden" id="videoPageNumber">
+                
+                <div class="form-group">
+                    <label class="form-label">Título del Video</label>
+                    <input type="text" id="videoTitle" class="form-input" placeholder="Ej: Tutorial del producto" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">URL de YouTube</label>
+                    <input type="url" id="videoUrl" class="form-input" placeholder="https://www.youtube.com/watch?v=..." required>
+                    <small style="color: #666;">Pega la URL completa del video de YouTube</small>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Miniatura (opcional)</label>
+                    <input type="file" id="videoThumbnail" accept="image/*" class="form-input">
+                    <small style="color: #666;">Si no subes una, se usará la miniatura de YouTube</small>
+                </div>
+                
+                <div id="videoPreview" style="margin-top: 15px;"></div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button type="button" class="action-btn" onclick="saveVideoArea()">💾 Guardar Video</button>
+                    <button type="button" class="action-btn secondary" onclick="closeModal('videoModal')">❌ Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div> -->
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

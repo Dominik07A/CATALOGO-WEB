@@ -1,0 +1,63 @@
+{
+  "ruletas": [
+    {
+      "id": 1,
+      "page": 9,
+      "segments": [
+        {
+          "id": 1,
+          "name": "Buena suerte para la próxima",
+          "type": "nothing",
+          "color": "#ff6b6b",
+          "probability": 33
+        },
+        {
+          "id": 2,
+          "name": "Regalo Sorpresa",
+          "type": "gift",
+          "price": 0,
+          "color": "#4ecdc4",
+          "probability": 22
+        },
+        {
+          "id": 3,
+          "name": "Cupón de S/10",
+          "type": "discount",
+          "value": 10,
+          "color": "#45b7d1",
+          "probability": 0
+        },
+        {
+          "id": 4,
+          "name": "Producto exclusivo en tu pedido",
+          "type": "exclusive",
+          "price": 0,
+          "color": "#96ceb4",
+          "probability": 22
+        },
+        {
+          "id": 5,
+          "name": "ENVÍO GRATIS",
+          "type": "free_shipping",
+          "color": "#feca57",
+          "probability": 2
+        },
+        {
+          "id": 6,
+          "name": "Regalo Sorpresa",
+          "type": "gift",
+          "price": 0,
+          "color": "#ff9ff3",
+          "probability": 15
+        },
+        {
+          "id": 7,
+          "name": "Buena suerte para la próxima",
+          "type": "nothing",
+          "color": "#54a0ff",
+          "probability": 6
+        }
+      ]
+    }
+  ]
+}

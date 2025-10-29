@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Kael</title>
+    
+    <!-- ✅ NUEVOS: Preconnect para recursos externos -->
+    <link rel="preconnect" href="https://res.cloudinary.com">
+    <link rel="dns-prefetch" href="https://res.cloudinary.com">
+    <!-- ✅ MODIFICADO: Usar dimensiones reales 1241x1593 -->
+    <link rel="preload" href="/static/images/page_1.jpg" as="image" fetchpriority="high" imagesrcset="/static/images/page_1.jpg 1241w" imagesizes="100vw">
+
+    <!-- CSS con carga asíncrona -->
+    <link rel="preload" href="/static/catalog_styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="/static/catalog_styles.css"></noscript>
+</head>
+<body>
+    <!-- FOOTER DEL CARRITO -->
+    <div class="cart-footer" id="cartFooter">
+        <div class="cart-footer-info">
+            <div id="cartFooterText">0 productos</div>
+            <div id="cartFooterTotal">S/ 0.00</div>
+        </div>
+        <button class="cart-footer-btn" onclick="openCart()">Ver Carrito</button>
+    </div>
+    
+    <!-- Contenedor con dimensiones explícitas para evitar layout shifts -->
+    <div class="catalog-container" style="min-height: 500px;">
+        <!-- Las páginas se cargarán dinámicamente -->
+    </div>
+    
+    <!-- MODAL DE PRODUCTO -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="productTitle" style="display: none;"></span>
+                <button class="close-btn" onclick="closeModal('productModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="productDetails">
+                    <!-- El contenido se carga dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODAL DE CARRITO -->
+    <div class="modal" id="cartModal">
+        <div class="cart-modal-content">
+            <div class="cart-modal-header">
+                <h2 class="cart-modal-title">Carrito de Compras</h2>
+                <button class="close-btn" onclick="closeModal('cartModal')">&times;</button>
+            </div>
+            <div class="cart-modal-body">
+                <div id="cartContent">
+                    <!-- El contenido se carga dinámicamente -->
+                </div>
+            </div>
+            <div class="cart-modal-footer">
+                <!-- El botón de checkout se moverá aquí desde el JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE POPUP -->
+    <div class="modal" id="popupModal">
+        <div class="modal-content popup-modal-content">
+            <div class="modal-header">
+                <h2 id="popupTitle">Oferta Especial</h2>
+                <button class="close-btn" onclick="closeModal('popupModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="popupContent">
+                    <!-- El contenido se carga dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ MODIFICADO: JavaScript inline ANTES del script principal -->
+    <script>
+        // Inicializar variables globales desde el template
+        const hotspots = {HOTSPOTS_DATA};
+        const catalogConfig = {CATALOG_CONFIG};
+        
+        // Performance: marcar cuando el DOM está listo
+        if (typeof performance !== 'undefined') {
+            performance.mark('dom-ready');
+        }
+    </script>
+    
+    <!-- ✅ MODIFICADO: Quitado defer, movido al final del body -->
+    <script src="/static/catalog_script.js"></script>
+</body>
+</html>
